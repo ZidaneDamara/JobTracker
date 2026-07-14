@@ -1,0 +1,96 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  jobs      Job[]
+  cvs       CV[]
+  todos     Todo[]
+  tags      Tag[]
+}
+
+model Job {
+  id              String     @id @default(uuid())
+  userId          String
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName     String
+  position        String
+  province        String
+  city            String
+  jobType         String     // Part Time, Full Time, WFH, Intern, Management Trainee
+  applicationDate DateTime
+  status          String     // Applied, Screening, Interview, Offer, Rejected, Ghosted
+  source          String     // IG, LinkedIn, etc.
+  applyBy         String     // Gform, LinkedIn, Gmail, Jobstreet, etc.
+  salaryMin       Int
+  salaryMax       Int
+  notes           String?    @db.Text
+  reminderDate    DateTime?
+  cvId            String?
+  cv              CV?        @relation(fields: [cvId], references: [id], onDelete: SetNull)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  stages          JobStage[]
+  jobTags         JobTag[]
+}
+
+model JobStage {
+  id        String   @id @default(uuid())
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  stageName String   // CV Screening, HR Interview, User Interview, Technical Test, Offer, Rejected, Ghosted
+  date      DateTime
+  notes     String?  @db.Text
+  createdAt DateTime @default(now())
+}
+
+model CV {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileUrl   String
+  fileName  String
+  createdAt DateTime @default(now())
+  jobs      Job[]
+}
+
+model Todo {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  isCompleted Boolean   @default(false)
+  dueDate     DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model Tag {
+  id      String   @id @default(uuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name    String
+  jobTags JobTag[]
+
+  @@unique([userId, name])
+}
+
+model JobTag {
+  id    String @id @default(uuid())
+  jobId String
+  job   Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  tagId String
+  tag   Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, tagId])
+}
